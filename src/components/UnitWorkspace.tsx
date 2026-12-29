@@ -295,7 +295,7 @@ export function UnitWorkspace({
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#F87171] hover:text-white transition-colors"
           >
             <ClipboardCheck className="w-4 h-4" />
-            Ir al simulacro cronometrado
+            Simulacro 60 aleatorias (de {GCP_QUESTIONS.length})
           </button>
         </div>
 

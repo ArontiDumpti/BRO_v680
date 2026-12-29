@@ -6,12 +6,15 @@ import {
   Flag,
   Play,
   RotateCcw,
+  Shuffle,
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GCP_MODULES, getModuleById } from '../data/gcpModules';
 import { GCP_QUESTIONS } from '../data/gcpQuestions';
+import { GCP_UNITS, getUnitById } from '../data/gcpUnits';
 import { ExamAttempt, Question, StudyProgress, TopicId } from '../types/study';
+import { ExamScope, sampleExamQuestions } from '../utils/questionSampling';
 import { MascotKiko } from './MascotKiko';
 
 interface ExamSimulatorProps {
@@ -26,29 +29,32 @@ type ExamPreset = {
   questions: number;
   minutes: number;
   description: string;
+  featured?: boolean;
 };
 
 const EXAM_PRESETS: ExamPreset[] = [
   {
     id: 'quick',
     label: 'Simulacro Exprés',
-    questions: 12,
-    minutes: 15,
-    description: 'Muestra ágil de los módulos de GCP. Ideal para medir tu nivel en 15 minutos.',
+    questions: 20,
+    minutes: 20,
+    description: 'Muestra aleatoria rápida de 20 preguntas para calentar antes de estudiar.',
   },
   {
-    id: 'standard',
-    label: 'Simulacro Completo',
-    questions: 24,
-    minutes: 30,
-    description: 'Evaluación balanceada con presión real de tiempo y reporte detallado por dominio.',
+    id: 'official-60',
+    label: 'Test Oficial · 60 Aleatorias',
+    questions: 60,
+    minutes: 60,
+    description:
+      'Extrae 60 preguntas al azar priorizando las que no salieron en tu intento anterior (20 por unidad en Banco Completo).',
+    featured: true,
   },
   {
-    id: 'marathon',
-    label: 'Examen Integral',
-    questions: 36,
-    minutes: 45,
-    description: 'Cobertura profunda del temario completo de Aplicaciones en la Nube GCP.',
+    id: 'medium',
+    label: 'Simulacro Intermedio',
+    questions: 40,
+    minutes: 40,
+    description: 'Evaluación intermedia de 40 preguntas con reloj regresivo y reporte por módulo.',
   },
 ];
 
@@ -61,30 +67,16 @@ function formatClock(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-function buildBalancedExam(count: number): Question[] {
-  const perTopic = Math.floor(count / GCP_MODULES.length);
-  const selected: Question[] = [];
-  const usedIds = new Set<string>();
+function getScopeLabel(scope: ExamScope): string {
+  if (scope === 'all') return `Banco Completo (${GCP_QUESTIONS.length})`;
+  const unit = getUnitById(scope);
+  return unit.numberLabel;
+}
 
-  for (const mod of GCP_MODULES) {
-    const topicPool = GCP_QUESTIONS.filter((q) => q.topicId === mod.id).sort(
-      () => Math.random() - 0.5
-    );
-    for (const q of topicPool.slice(0, perTopic)) {
-      selected.push(q);
-      usedIds.add(q.id);
-    }
-  }
-
-  const remaining = GCP_QUESTIONS.filter((q) => !usedIds.has(q.id)).sort(
-    () => Math.random() - 0.5
-  );
-  while (selected.length < count && remaining.length > 0) {
-    const next = remaining.pop();
-    if (next) selected.push(next);
-  }
-
-  return selected.sort(() => Math.random() - 0.5);
+function getScopePoolSize(scope: ExamScope): number {
+  if (scope === 'all') return GCP_QUESTIONS.length;
+  const unit = getUnitById(scope);
+  return GCP_QUESTIONS.filter((q) => unit.topicIds.includes(q.topicId)).length;
 }
 
 export function ExamSimulator({
@@ -93,8 +85,13 @@ export function ExamSimulator({
   onRecordAnswer,
 }: ExamSimulatorProps) {
   const [phase, setPhase] = useState<'setup' | 'running' | 'results'>('setup');
+  const [selectedScope, setSelectedScope] = useState<ExamScope>('all');
   const [selectedPreset, setSelectedPreset] = useState<ExamPreset>(EXAM_PRESETS[1]);
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [sampleMeta, setSampleMeta] = useState<{ poolSize: number; freshCount: number }>({
+    poolSize: GCP_QUESTIONS.length,
+    freshCount: 0,
+  });
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [flaggedIds, setFlaggedIds] = useState<string[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -131,6 +128,7 @@ export function ExamSimulator({
     const attempt: ExamAttempt = {
       id: `exam-${Date.now()}`,
       dateIso: new Date().toISOString(),
+      unitLabel: getScopeLabel(selectedScope),
       totalQuestions: questions.length,
       correctCount,
       percentage,
@@ -142,7 +140,7 @@ export function ExamSimulator({
     setLastAttempt(attempt);
     onRecordExamAttempt(attempt);
     setPhase('results');
-  }, [questions, answers, startedAtMs, onRecordAnswer, onRecordExamAttempt]);
+  }, [questions, answers, startedAtMs, selectedScope, onRecordAnswer, onRecordExamAttempt]);
 
   // Countdown timer
   useEffect(() => {
@@ -157,10 +155,12 @@ export function ExamSimulator({
     return () => window.clearInterval(timer);
   }, [phase, secondsLeft, finishExam]);
 
-  const startExam = (preset: ExamPreset) => {
-    const examQuestions = buildBalancedExam(preset.questions);
+  const startExam = (preset: ExamPreset, scope: ExamScope = selectedScope) => {
+    const sampled = sampleExamQuestions(GCP_QUESTIONS, preset.questions, scope);
     setSelectedPreset(preset);
-    setQuestions(examQuestions);
+    setSelectedScope(scope);
+    setQuestions(sampled.questions);
+    setSampleMeta({ poolSize: sampled.poolSize, freshCount: sampled.freshCount });
     setAnswers({});
     setFlaggedIds([]);
     setCurrentIndex(0);
@@ -178,6 +178,7 @@ export function ExamSimulator({
   };
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
+  const activePoolSize = getScopePoolSize(selectedScope);
 
   // ======================== SETUP PHASE ========================
   if (phase === 'setup') {
@@ -185,21 +186,66 @@ export function ExamSimulator({
       <div className="space-y-8">
         <section className="bg-[#0F131C] rounded-2xl border border-white/[0.09] overflow-hidden shadow-2xl shadow-black/30">
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-            <div className="lg:col-span-8 p-6 sm:p-10 space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#EF4444]">
-                Evaluación cronometrada · Umbral de aprobación: 70%
+            <div className="lg:col-span-8 p-6 sm:p-10 space-y-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#EF4444] tabular-nums">
+                Banco maestro de {GCP_QUESTIONS.length} preguntas · Selección aleatoria sin repetición inmediata
               </p>
               <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
                 Simulacro de Examen GCP
               </h1>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-                Pon a prueba tu preparación en condiciones reales: sin pistas inmediatas, con reloj regresivo, marcas de revisión y diagnóstico final por cada dominio de Google Cloud Platform.
+                Cada vez que inicias o repites un test, Black Rooster sortea un bloque nuevo de hasta{' '}
+                <strong className="text-white">60 preguntas de nuestro banco de {GCP_QUESTIONS.length}</strong>, priorizando preguntas que no salieron en tu intento anterior.
               </p>
+
+              {/* Scope Selector: Full 200 Bank or Specific Unit (64-68 Qs each) */}
+              <div className="pt-1 space-y-2">
+                <p className="text-xs font-semibold text-slate-400">
+                  Elige el origen del banco para sortear las preguntas:
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedScope('all')}
+                    className={`px-3.5 py-2 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                      selectedScope === 'all'
+                        ? 'bg-[#EF4444] border-[#EF4444] text-white'
+                        : 'bg-[#141A26] border-white/[0.1] text-slate-300 hover:bg-[#1B2334] hover:text-white'
+                    }`}
+                  >
+                    Banco Completo ({GCP_QUESTIONS.length})
+                  </button>
+                  {GCP_UNITS.map((u) => {
+                    const count = getScopePoolSize(u.id);
+                    const active = selectedScope === u.id;
+                    return (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => setSelectedScope(u.id)}
+                        style={active ? { backgroundColor: u.accentHex, borderColor: u.accentHex } : undefined}
+                        className={`px-3.5 py-2 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                          active
+                            ? 'text-white'
+                            : 'bg-[#141A26] border-white/[0.1] text-slate-300 hover:bg-[#1B2334] hover:text-white'
+                        }`}
+                      >
+                        {u.numberLabel} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
+
             <div className="lg:col-span-4 bg-gradient-to-br from-[#141A26] via-[#0B0E16] to-[#1A0D12] border-t lg:border-t-0 lg:border-l border-white/[0.08] p-6 flex flex-col items-center justify-center gap-3">
-              <MascotKiko mood="hero" unitId="unit-2" size="lg" />
-              <p className="text-xs font-semibold text-slate-300 text-center">
-                Arena cronometrada Black Rooster · Diagnóstico por dominio
+              <MascotKiko
+                mood="hero"
+                unitId={selectedScope === 'all' ? 'unit-2' : selectedScope}
+                size="lg"
+              />
+              <p className="text-xs font-semibold text-slate-300 text-center tabular-nums">
+                Sorteo activo: {getScopeLabel(selectedScope)} · {activePoolSize} disponibles
               </p>
             </div>
           </div>
@@ -209,17 +255,23 @@ export function ExamSimulator({
         <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {EXAM_PRESETS.map((preset, index) => {
             const topColors = ['bg-[#3B82F6]', 'bg-[#EF4444]', 'bg-[#F59E0B]'];
-            const isPrimary = index === 1;
+            const isFeatured = Boolean(preset.featured);
+            const actualCount = Math.min(preset.questions, activePoolSize);
+
             return (
               <div
                 key={preset.id}
-                className="bg-[#0F131C] rounded-2xl border border-white/[0.09] hover:border-white/20 overflow-hidden flex flex-col justify-between transition-colors"
+                className={`bg-[#0F131C] rounded-2xl border overflow-hidden flex flex-col justify-between transition-colors ${
+                  isFeatured
+                    ? 'border-[#EF4444]/45 shadow-lg shadow-[#EF4444]/10'
+                    : 'border-white/[0.09] hover:border-white/20'
+                }`}
               >
                 <div className={`h-1.5 w-full ${topColors[index]}`} aria-hidden="true" />
                 <div className="p-6 flex-1 flex flex-col justify-between gap-6">
                   <div className="space-y-2">
                     <p className="text-xs font-semibold text-slate-400 tabular-nums">
-                      {preset.questions} preguntas · {preset.minutes} minutos
+                      {actualCount} aleatorias de {activePoolSize} · {preset.minutes} min
                     </p>
                     <h2 className="font-display text-xl font-bold text-white">
                       {preset.label}
@@ -231,15 +283,15 @@ export function ExamSimulator({
 
                   <button
                     type="button"
-                    onClick={() => startExam(preset)}
+                    onClick={() => startExam(preset, selectedScope)}
                     className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl transition-colors ${
-                      isPrimary
+                      isFeatured
                         ? 'text-white bg-[#EF4444] hover:bg-[#DC2626]'
                         : 'text-white bg-[#171E2E] border border-white/[0.1] hover:bg-[#EF4444] hover:border-[#EF4444]'
                     }`}
                   >
-                    <Play className="w-4 h-4" />
-                    Comenzar simulacro
+                    {isFeatured ? <Shuffle className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                    {isFeatured ? `Sortear ${actualCount} de ${activePoolSize}` : 'Comenzar simulacro'}
                   </button>
                 </div>
               </div>
@@ -254,10 +306,11 @@ export function ExamSimulator({
               Historial de simulacros
             </h2>
             <div className="bg-[#0F131C] rounded-2xl border border-white/[0.09] overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[540px]">
+              <table className="w-full text-left border-collapse min-w-[600px]">
                 <thead>
                   <tr className="border-b border-white/[0.08] bg-[#121723] text-xs font-semibold uppercase tracking-wider text-slate-400">
                     <th className="py-3.5 px-5">Fecha</th>
+                    <th className="py-3.5 px-5">Banco</th>
                     <th className="py-3.5 px-5">Resultado</th>
                     <th className="py-3.5 px-5">Aciertos</th>
                     <th className="py-3.5 px-5">Duración</th>
@@ -274,6 +327,9 @@ export function ExamSimulator({
                           hour: '2-digit',
                           minute: '2-digit',
                         })}
+                      </td>
+                      <td className="py-3.5 px-5 text-slate-300 font-medium">
+                        {item.unitLabel ?? 'Banco Completo'}
                       </td>
                       <td className="py-3.5 px-5 font-display font-bold text-white">
                         {item.percentage}%
@@ -320,8 +376,8 @@ export function ExamSimulator({
         {/* Top Exam Status Bar */}
         <div className="bg-[#0F131C] rounded-2xl border border-white/[0.09] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              {selectedPreset.label}
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 tabular-nums">
+              {selectedPreset.label} · {getScopeLabel(selectedScope)} · Sorteo aleatorio de {sampleMeta.poolSize} ({sampleMeta.freshCount} nuevas)
             </p>
             <p className="font-display text-lg font-bold text-white tabular-nums mt-0.5">
               Pregunta {currentIndex + 1} de {questions.length} · {answeredCount} respondidas
@@ -468,7 +524,7 @@ export function ExamSimulator({
               </span>
             </div>
 
-            <div className="grid grid-cols-6 gap-2">
+            <div className="grid grid-cols-6 gap-1.5 max-h-[380px] overflow-y-auto pr-1">
               {questions.map((q, idx) => {
                 const isCurrent = idx === currentIndex;
                 const isAnswered = answers[q.id] !== undefined;
@@ -489,7 +545,7 @@ export function ExamSimulator({
                     key={q.id}
                     type="button"
                     onClick={() => setCurrentIndex(idx)}
-                    className={`h-10 rounded-lg border text-xs tabular-nums transition-colors ${btnClass}`}
+                    className={`h-9 rounded-lg border text-xs tabular-nums transition-colors ${btnClass}`}
                     aria-label={`Ir a pregunta ${idx + 1}${flagged ? ' (marcada)' : ''}`}
                   >
                     {idx + 1}
@@ -543,7 +599,7 @@ export function ExamSimulator({
               </h1>
               <p className="text-base text-slate-300 tabular-nums">
                 Respondiste correctamente <strong className="text-white">{attempt.correctCount}</strong> de{' '}
-                <strong className="text-white">{attempt.totalQuestions}</strong> preguntas en{' '}
+                <strong className="text-white">{attempt.totalQuestions}</strong> preguntas ({attempt.unitLabel}) en{' '}
                 <strong className="text-white">{formatClock(attempt.durationSeconds)}</strong>.
               </p>
             </div>
@@ -551,17 +607,18 @@ export function ExamSimulator({
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => startExam(selectedPreset)}
+                onClick={() => startExam(selectedPreset, selectedScope)}
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#EF4444] hover:bg-[#DC2626] rounded-xl transition-colors"
               >
-                <RotateCcw className="w-4 h-4" />
-                Repetir simulacro
+                <Shuffle className="w-4 h-4" />
+                Sortear otro test nuevo ({Math.min(selectedPreset.questions, activePoolSize)} de {activePoolSize})
               </button>
               <button
                 type="button"
                 onClick={() => setPhase('setup')}
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-slate-200 bg-[#151B28] border border-white/[0.1] hover:bg-[#1D2433] rounded-xl transition-colors"
               >
+                <RotateCcw className="w-4 h-4" />
                 Cambiar modalidad
               </button>
             </div>

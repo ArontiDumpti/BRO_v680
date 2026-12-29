@@ -12,6 +12,7 @@ import { getModuleById } from '../data/gcpModules';
 import { GCP_QUESTIONS } from '../data/gcpQuestions';
 import { getUnitById } from '../data/gcpUnits';
 import { MascotMood, PracticeFilter, Question, StudyProgress } from '../types/study';
+import { fisherYatesShuffle } from '../utils/questionSampling';
 import { MascotKiko } from './MascotKiko';
 
 interface PracticeSessionProps {
@@ -50,17 +51,19 @@ export function PracticeSession({
     void sessionSeed;
     let pool: Question[] = [];
     if (filter.mode === 'topic' && filter.topicId) {
-      pool = GCP_QUESTIONS.filter((q) => q.topicId === filter.topicId);
+      pool = fisherYatesShuffle(GCP_QUESTIONS.filter((q) => q.topicId === filter.topicId));
     } else if (filter.mode === 'unit' && filter.unitId) {
       const unit = getUnitById(filter.unitId);
-      pool = GCP_QUESTIONS.filter((q) => unit.topicIds.includes(q.topicId));
+      pool = fisherYatesShuffle(GCP_QUESTIONS.filter((q) => unit.topicIds.includes(q.topicId)));
     } else if (filter.mode === 'mistakes') {
       const unitTopicIds = filter.unitId ? getUnitById(filter.unitId).topicIds : null;
-      pool = GCP_QUESTIONS.filter((q) => {
-        if (unitTopicIds && !unitTopicIds.includes(q.topicId)) return false;
-        const entry = progress.answeredHistory[q.id];
-        return entry && !entry.lastCorrect;
-      });
+      pool = fisherYatesShuffle(
+        GCP_QUESTIONS.filter((q) => {
+          if (unitTopicIds && !unitTopicIds.includes(q.topicId)) return false;
+          const entry = progress.answeredHistory[q.id];
+          return entry && !entry.lastCorrect;
+        })
+      );
     } else if (filter.mode === 'bookmarks') {
       pool = GCP_QUESTIONS.filter((q) => progress.bookmarkedIds.includes(q.id));
     } else {
@@ -72,7 +75,7 @@ export function PracticeSession({
         if (aScore !== bScore) return aScore - bScore;
         return Math.random() - 0.5;
       });
-      pool = prioritized.slice(0, 12);
+      pool = prioritized.slice(0, 60);
     }
     return pool;
     // eslint-disable-next-line react-hooks/exhaustive-deps

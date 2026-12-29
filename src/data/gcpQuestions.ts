@@ -1,6 +1,9 @@
 import { Question } from '../types/study';
+import { UNIT1_EXTRA_QUESTIONS } from './questionBankUnit1';
+import { UNIT2_EXTRA_QUESTIONS } from './questionBankUnit2';
+import { UNIT3_EXTRA_QUESTIONS } from './questionBankUnit3';
 
-export const GCP_QUESTIONS: Question[] = [
+const BASE_GCP_QUESTIONS: Question[] = [
   // ======================== 01A. FUNDAMENTOS CLOUD Y JERARQUÍA GCP (EXAMEN REAL 1RA UNIDAD) ========================
   {
     id: 'fund-1',
@@ -1493,3 +1496,17 @@ sudo ufw enable`,
     serviceRef: 'Cloud Monitoring',
   },
 ];
+
+/**
+ * Banco maestro de 200 preguntas de opción múltiple de Google Cloud Platform:
+ * - 1ra Unidad: 68 preguntas (fundamentos, virtualizacion, networking, security)
+ * - 2da Unidad: 68 preguntas (compute, contenedores, serverless, K8s, Docker, Linux)
+ * - 3ra Unidad: 64 preguntas (storage, messaging, devops)
+ */
+export const GCP_QUESTIONS: Question[] = [
+  ...BASE_GCP_QUESTIONS,
+  ...UNIT1_EXTRA_QUESTIONS,
+  ...UNIT2_EXTRA_QUESTIONS,
+  ...UNIT3_EXTRA_QUESTIONS,
+];
+

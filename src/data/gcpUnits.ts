@@ -8,7 +8,7 @@ export const GCP_UNITS: StudyUnit[] = [
     title: 'Fundamentos, Virtualización y Ubuntu IaaS',
     subtitle: 'Cloud Computing · Hipervisores · KVM/Ubuntu · VPC e IAM',
     description:
-      'Domina los 50 ejercicios completos de Primera Unidad: fundamentos Cloud, jerarquía GCP, redes VPC, IAM, virtualización con hipervisores y comandos Linux para desplegar una IaaS en Ubuntu.',
+      'Domina 68 preguntas de opción múltiple y 15 ejercicios de completar espacios: fundamentos Cloud, jerarquía GCP, redes VPC, IAM, virtualización con hipervisores KVM y comandos Linux Ubuntu IaaS.',
     topicIds: ['fundamentos', 'virtualizacion', 'networking', 'security'],
     mascotMood: 'hero',
     hasCalculations: true,
@@ -30,7 +30,7 @@ export const GCP_UNITS: StudyUnit[] = [
     title: 'Cómputo, Contenedores y Cálculos',
     subtitle: 'VMs vs. Contenedores · Cloud Run · App Engine · GKE · Linux',
     description:
-      'Entrena con 20 ejercicios de completar espacios (cálculo de densidad RAM, capacidad Cloud Run, traffic splitting, Docker/K8s) y 20 preguntas teóricas tipo examen real.',
+      'Entrena con 68 preguntas de opción múltiple (Compute Engine, App Engine, Vercel, Cloud Run, Docker, GKE, SRE y Linux) más 20 ejercicios de completar espacios y cálculo técnico.',
     topicIds: ['compute'],
     mascotMood: 'study',
     hasCalculations: true,
@@ -52,7 +52,7 @@ export const GCP_UNITS: StudyUnit[] = [
     title: 'Datos, Eventos y DevOps',
     subtitle: 'Storage · Bases de Datos · Pub/Sub · CI/CD y Observabilidad',
     description:
-      'Aprende a elegir entre Cloud SQL, Spanner, Firestore y Bigtable, desacoplar microservicios con Pub/Sub y automatizar entregas con Cloud Build, Trace y Logging.',
+      'Domina 64 preguntas sobre Cloud Storage, Cloud SQL, Spanner, Firestore, Bigtable, BigQuery, Pub/Sub, Workflows, Cloud Build, Artifact Registry, Binary Authorization y Observabilidad.',
     topicIds: ['storage', 'messaging', 'devops'],
     mascotMood: 'celebrate',
     hasCalculations: false,
