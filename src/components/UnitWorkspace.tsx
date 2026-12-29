@@ -93,15 +93,15 @@ export function UnitWorkspace({
         />
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-8 p-6 sm:p-10 flex flex-col justify-between gap-8">
-            <div className="space-y-3">
-              <p className={`text-xs font-bold tracking-wide ${unit.accentTextClass}`}>
-                {unit.numberLabel} · Black Rooster GCP · {totalItems} ejercicios
+            <div className="space-y-2.5">
+              <p className={`text-xs font-bold uppercase tracking-wider ${unit.accentTextClass}`}>
+                {unit.numberLabel} · {totalItems} ejercicios
               </p>
               <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white leading-tight">
                 {unit.title}
               </h1>
-              <p className="text-base text-slate-300 leading-relaxed max-w-2xl">
-                {unit.description}
+              <p className="text-sm text-slate-400">
+                {unit.subtitle}
               </p>
             </div>
 
@@ -234,32 +234,18 @@ export function UnitWorkspace({
             aria-hidden="true"
           />
           <div className="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-2.5 max-w-2xl">
+            <div className="space-y-1.5 max-w-2xl">
               <p className={`text-xs font-bold tabular-nums ${unit.accentTextClass}`}>
-                Ejercicios tipo examen real · {solvedCalcs} de {totalCalcs} resueltos
+                Tipo examen real · {solvedCalcs}/{totalCalcs} resueltos
               </p>
               <h2 className="font-display text-2xl font-bold text-white">
-                Taller de Completar Espacios ({totalCalcs} ejercicios prácticos)
+                Completar espacios ({totalCalcs} ejercicios)
               </h2>
-              {unitId === 'unit-1' ? (
-                <>
-                  <p className="text-sm text-slate-300 leading-relaxed">
-                    Entrena las preguntas de completación real de Primera Unidad: Autoescalado, VPC Network Peering, Hipervisor, IaaS, regiones/zonas, proyectos y comandos Linux Ubuntu para crear una IaaS (KVM, apt, virsh, systemctl, qemu-img, ufw, lsblk y netplan).
-                  </p>
-                  <p className="text-xs font-semibold text-slate-400">
-                    Fundamentos Cloud y GCP · Virtualización y VPC · Comandos Linux Ubuntu IaaS
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="text-sm text-slate-300 leading-relaxed">
-                    Entrena los cálculos de densidad RAM VM/contenedor, capacidad Cloud Run y traffic splitting junto a las preguntas de completación real de examen (estrategias 6R, capas App Engine, atomicidad Bigtable, Docker Daemon, Kubernetes Service/kube-scheduler y Linux).
-                  </p>
-                  <p className="text-xs font-semibold text-slate-400">
-                    Cálculo VM, Cloud Run y Traffic · Arquitectura GCP y Migración · Docker, Kubernetes y Linux
-                  </p>
-                </>
-              )}
+              <p className="text-sm text-slate-400">
+                {unitId === 'unit-1'
+                  ? 'Fundamentos GCP · Virtualización KVM · Comandos Linux Ubuntu'
+                  : 'Cálculos RAM y Cloud Run · Traffic Splitting · Docker, K8s y Linux'}
+              </p>
             </div>
 
             <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
@@ -321,11 +307,10 @@ export function UnitWorkspace({
                     <h3 className="font-display text-xl font-bold text-white mt-1.5">
                       {mod.title}
                     </h3>
-                    <p className="text-sm text-slate-400 mt-2 leading-relaxed">{mod.summary}</p>
                   </div>
 
                   <div className="space-y-4">
-                    <p className="text-xs text-slate-500">{mod.services.join(' · ')}</p>
+                    <p className="text-xs text-slate-400">{mod.services.join(' · ')}</p>
 
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs tabular-nums">

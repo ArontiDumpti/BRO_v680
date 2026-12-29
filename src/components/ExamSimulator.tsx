@@ -35,26 +35,25 @@ type ExamPreset = {
 const EXAM_PRESETS: ExamPreset[] = [
   {
     id: 'quick',
-    label: 'Simulacro Exprés',
+    label: 'Exprés · 20',
     questions: 20,
     minutes: 20,
-    description: 'Muestra aleatoria rápida de 20 preguntas para calentar antes de estudiar.',
+    description: 'Repaso rápido con reloj.',
   },
   {
     id: 'official-60',
-    label: 'Test Oficial · 60 Aleatorias',
+    label: 'Oficial · 60 Aleatorias',
     questions: 60,
     minutes: 60,
-    description:
-      'Extrae 60 preguntas al azar priorizando las que no salieron en tu intento anterior (20 por unidad en Banco Completo).',
+    description: '60 nuevas al azar sin repetir tu último intento.',
     featured: true,
   },
   {
     id: 'medium',
-    label: 'Simulacro Intermedio',
+    label: 'Intermedio · 40',
     questions: 40,
     minutes: 40,
-    description: 'Evaluación intermedia de 40 preguntas con reloj regresivo y reporte por módulo.',
+    description: 'Práctica media con nota por tema.',
   },
 ];
 
@@ -188,21 +187,18 @@ export function ExamSimulator({
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div className="lg:col-span-8 p-6 sm:p-10 space-y-5">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#EF4444] tabular-nums">
-                Banco maestro de {GCP_QUESTIONS.length} preguntas · Selección aleatoria sin repetición inmediata
+                Banco de {GCP_QUESTIONS.length} preguntas · Nota mínima 70%
               </p>
               <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-                Simulacro de Examen GCP
+                Examen Cronometrado
               </h1>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-                Cada vez que inicias o repites un test, Black Rooster sortea un bloque nuevo de hasta{' '}
-                <strong className="text-white">60 preguntas de nuestro banco de {GCP_QUESTIONS.length}</strong>, priorizando preguntas que no salieron en tu intento anterior.
+              <p className="text-sm text-slate-300 max-w-xl">
+                Elige el banco y presiona empezar. Cada intento sortea preguntas nuevas al azar.
               </p>
 
               {/* Scope Selector: Full 200 Bank or Specific Unit (64-68 Qs each) */}
               <div className="pt-1 space-y-2">
-                <p className="text-xs font-semibold text-slate-400">
-                  Elige el origen del banco para sortear las preguntas:
-                </p>
+                <p className="text-xs font-semibold text-slate-400">Banco de preguntas:</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"

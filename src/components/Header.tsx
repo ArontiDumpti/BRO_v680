@@ -1,56 +1,37 @@
 import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
-import { ActiveView, UnitId } from '../types/study';
+import { ActiveView } from '../types/study';
 import { ROOSTER_EMBLEM_SRC } from './MascotKiko';
 
 interface HeaderProps {
   activeView: ActiveView;
-  selectedUnitId: UnitId;
   onGoHome: () => void;
-  onSelectUnit: (unitId: UnitId) => void;
-  onOpenFlashcards: () => void;
+  onOpenSyllabus: () => void;
+  onOpenContact: () => void;
   onOpenExam: () => void;
 }
 
 export function Header({
   activeView,
-  selectedUnitId,
   onGoHome,
-  onSelectUnit,
-  onOpenFlashcards,
+  onOpenSyllabus,
+  onOpenContact,
   onOpenExam,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks: { id: string; label: string; isActive: boolean; onClick: () => void }[] = [
     {
-      id: 'unit-1',
-      label: '1ra Unidad',
-      isActive:
-        (activeView === 'unit' || activeView === 'calculations' || activeView === 'practice') &&
-        selectedUnitId === 'unit-1',
-      onClick: () => onSelectUnit('unit-1'),
+      id: 'syllabus',
+      label: 'Temario',
+      isActive: activeView === 'syllabus',
+      onClick: onOpenSyllabus,
     },
     {
-      id: 'unit-2',
-      label: '2da Unidad',
-      isActive:
-        (activeView === 'unit' || activeView === 'calculations' || activeView === 'practice') &&
-        selectedUnitId === 'unit-2',
-      onClick: () => onSelectUnit('unit-2'),
-    },
-    {
-      id: 'unit-3',
-      label: '3ra Unidad',
-      isActive:
-        (activeView === 'unit' || activeView === 'practice') && selectedUnitId === 'unit-3',
-      onClick: () => onSelectUnit('unit-3'),
-    },
-    {
-      id: 'flashcards',
-      label: 'Tarjetas',
-      isActive: activeView === 'flashcards',
-      onClick: onOpenFlashcards,
+      id: 'contact',
+      label: 'Contacto',
+      isActive: activeView === 'contact',
+      onClick: onOpenContact,
     },
   ];
 
@@ -84,9 +65,9 @@ export function Header({
           </span>
         </button>
 
-        {/* Zone 2: 4 clean single-line text nav links */}
+        {/* Zone 2: Clean 2-link navigation (Temario & Contacto) */}
         <nav
-          className="hidden md:flex items-center gap-7 text-sm font-medium"
+          className="hidden md:flex items-center gap-8 text-sm font-medium"
           aria-label="Navegación principal"
         >
           {navLinks.map((item) => (
@@ -105,7 +86,7 @@ export function Header({
           ))}
         </nav>
 
-        {/* Zone 3: Single signature crimson CTA */}
+        {/* Zone 3: Clear timed random exam CTA */}
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
@@ -113,9 +94,14 @@ export function Header({
               setMobileMenuOpen(false);
               onOpenExam();
             }}
-            className="px-4 py-2 text-sm font-semibold text-white bg-[#EF4444] hover:bg-[#DC2626] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EF4444]"
+            title="Examen cronometrado con 60 preguntas aleatorias sorteadas del banco de 200"
+            className={`px-4 py-2 text-sm font-semibold text-white rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EF4444] ${
+              activeView === 'exam'
+                ? 'bg-[#DC2626] ring-2 ring-[#EF4444]/40'
+                : 'bg-[#EF4444] hover:bg-[#DC2626]'
+            }`}
           >
-            Simulacro
+            Examen 60 / 200
           </button>
 
           <button

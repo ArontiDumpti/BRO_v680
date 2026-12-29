@@ -146,7 +146,16 @@ export interface StudyProgress {
   examHistory: ExamAttempt[];
 }
 
-export type ActiveView = 'home' | 'unit' | 'practice' | 'calculations' | 'flashcards' | 'exam';
+export type ActiveView =
+  | 'home'
+  | 'unit'
+  | 'practice'
+  | 'calculations'
+  | 'flashcards'
+  | 'exam'
+  | 'syllabus'
+  | 'contact'
+  | 'contact-inbox';
 
 export interface PracticeFilter {
   mode: 'topic' | 'unit' | 'all' | 'mistakes' | 'bookmarks';

@@ -1,14 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalculationPractice } from './components/CalculationPractice';
+import { ContactInboxView } from './components/ContactInboxView';
+import { ContactView } from './components/ContactView';
 import { ExamSimulator } from './components/ExamSimulator';
 import { FlashcardsAndGuide } from './components/FlashcardsAndGuide';
 import { Header } from './components/Header';
 import { LandingUnits } from './components/LandingUnits';
 import { PracticeSession } from './components/PracticeSession';
+import { SyllabusView } from './components/SyllabusView';
 import { UnitWorkspace } from './components/UnitWorkspace';
-import { getUnitById } from './data/gcpUnits';
+import { GCP_UNITS, getUnitById } from './data/gcpUnits';
 import { useStudyProgress } from './hooks/useStudyProgress';
 import { ActiveView, PracticeFilter, TopicId, UnitId } from './types/study';
+
+const EASTER_EGG_PATH = '/preguntasdecontacto';
+
+function isEasterEggPath(pathname: string): boolean {
+  return pathname.toLowerCase().replace(/\/+$/, '') === EASTER_EGG_PATH;
+}
 
 export default function App() {
   const {
@@ -21,7 +30,9 @@ export default function App() {
     resetProgress,
   } = useStudyProgress();
 
-  const [activeView, setActiveView] = useState<ActiveView>('home');
+  const [activeView, setActiveView] = useState<ActiveView>(() =>
+    isEasterEggPath(window.location.pathname) ? 'contact-inbox' : 'home'
+  );
   const [selectedUnitId, setSelectedUnitId] = useState<UnitId>('unit-1');
   const [flashcardTopic, setFlashcardTopic] = useState<TopicId | 'all'>('all');
   const [practiceFilter, setPracticeFilter] = useState<PracticeFilter>({
@@ -31,20 +42,46 @@ export default function App() {
   });
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
+  useEffect(() => {
+    const onPopState = () => {
+      if (isEasterEggPath(window.location.pathname)) {
+        setActiveView('contact-inbox');
+      } else {
+        setActiveView((prev) => (prev === 'contact-inbox' ? 'home' : prev));
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const clearEasterEggUrlIfNeeded = () => {
+    if (isEasterEggPath(window.location.pathname)) {
+      window.history.pushState({}, '', '/');
+    }
+  };
+
   const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
   const handleGoHome = () => {
+    clearEasterEggUrlIfNeeded();
     setActiveView('home');
     scrollTop();
   };
 
   const handleSelectUnit = (unitId: UnitId) => {
+    clearEasterEggUrlIfNeeded();
     setSelectedUnitId(unitId);
     setActiveView('unit');
     scrollTop();
   };
 
   const handleStartPractice = (filter: PracticeFilter) => {
+    if (filter.unitId) {
+      setSelectedUnitId(filter.unitId);
+    } else if (filter.topicId) {
+      const owningUnit = GCP_UNITS.find((u) => u.topicIds.includes(filter.topicId!));
+      if (owningUnit) setSelectedUnitId(owningUnit.id);
+    }
     setPracticeFilter(filter);
     setActiveView('practice');
     scrollTop();
@@ -68,7 +105,20 @@ export default function App() {
   };
 
   const handleOpenExam = () => {
+    clearEasterEggUrlIfNeeded();
     setActiveView('exam');
+    scrollTop();
+  };
+
+  const handleOpenSyllabus = () => {
+    clearEasterEggUrlIfNeeded();
+    setActiveView('syllabus');
+    scrollTop();
+  };
+
+  const handleOpenContact = () => {
+    clearEasterEggUrlIfNeeded();
+    setActiveView('contact');
     scrollTop();
   };
 
@@ -82,10 +132,9 @@ export default function App() {
     >
       <Header
         activeView={activeView}
-        selectedUnitId={selectedUnitId}
         onGoHome={handleGoHome}
-        onSelectUnit={handleSelectUnit}
-        onOpenFlashcards={() => handleOpenFlashcards()}
+        onOpenSyllabus={handleOpenSyllabus}
+        onOpenContact={handleOpenContact}
         onOpenExam={handleOpenExam}
       />
 
@@ -144,6 +193,23 @@ export default function App() {
                 onRecordExamAttempt={recordExamAttempt}
                 onRecordAnswer={recordAnswer}
               />
+            )}
+
+            {activeView === 'syllabus' && (
+              <SyllabusView
+                progress={progress}
+                onBackToLanding={handleGoHome}
+                onSelectUnit={handleSelectUnit}
+                onStartPractice={handleStartPractice}
+                onStartCalculations={handleStartCalculations}
+                onOpenExam={handleOpenExam}
+              />
+            )}
+
+            {activeView === 'contact' && <ContactView onBackToLanding={handleGoHome} />}
+
+            {activeView === 'contact-inbox' && (
+              <ContactInboxView onBackToLanding={handleGoHome} />
             )}
           </main>
 
