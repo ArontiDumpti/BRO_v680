@@ -1,0 +1,6 @@
+{
+  "name": "GalloCloud",
+  "description": "Plataforma interactiva de repaso de exámenes sobre Aplicaciones en la Nube de Google Cloud Platform con Kiko, tu gallo guía de estudio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
